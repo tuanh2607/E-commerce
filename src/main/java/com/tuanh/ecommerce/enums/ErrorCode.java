@@ -17,7 +17,8 @@ public enum ErrorCode {
     CATEGORY_NOT_EXIST(1008, "Category is not exist"),
     AUTHENTICATION_REQUIRED(1009, "Authentication is required"),
     PRODUCT_NOT_EXIST(1010, "Product is not exist"),
-    CART_NOT_EXIST(1011, "Cart is not exist")
+    CART_NOT_EXIST(1011, "Cart is not exist"),
+    INVALID_BARER_TOKEN(1012, "An error occurred while attempting to decode the Jwt")
     ;
     private int code;
     private String message;

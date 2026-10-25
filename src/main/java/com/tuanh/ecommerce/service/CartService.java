@@ -12,7 +12,6 @@ import com.tuanh.ecommerce.enums.ErrorCode;
 import com.tuanh.ecommerce.exception.AppException;
 import com.tuanh.ecommerce.mapper.CartMapper;
 import com.tuanh.ecommerce.repository.CartProductRepository;
-import com.tuanh.ecommerce.repository.CartRepository;
 import com.tuanh.ecommerce.repository.ProductRepository;
 import com.tuanh.ecommerce.repository.UserRepository;
 import com.tuanh.ecommerce.util.SecurityUtils;
@@ -22,7 +21,6 @@ import lombok.RequiredArgsConstructor;
 @Service 
 @RequiredArgsConstructor 
 public class CartService {
-    private final CartRepository cartRepository;
     private final UserRepository userRepository;
     private final CartMapper cartMapper;
     private final CartProductRepository cartProductRepository;
@@ -39,8 +37,8 @@ public class CartService {
         cartProductRepository.save(cartProduct);
     }
 
-    public CartResponse getItemsInCart(Long id) {
-        Cart cart = cartRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.CART_NOT_EXIST));
-        return cartMapper.fromCartToCartResponse(cart);
+    public CartResponse getProductsInCart() {
+        User user = userRepository.findByUsername(SecurityUtils.getCurrentUsernameInSecurityContext()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXIST));
+        return cartMapper.fromCartToCartResponse(user.getCart());
     }
 }

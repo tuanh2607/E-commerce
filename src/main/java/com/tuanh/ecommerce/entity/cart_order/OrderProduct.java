@@ -44,3 +44,4 @@ public class OrderProduct {
     @Column(nullable = false)
     private BigDecimal priceAtOrder;
 }
+ 

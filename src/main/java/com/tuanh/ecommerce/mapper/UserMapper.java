@@ -12,6 +12,7 @@ import com.tuanh.ecommerce.entity.user.User;
 public interface UserMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "roles", ignore = true)
+    @Mapping(target = "cart", ignore = true)
     public User fromCreationUserRequestToUser(UserCreatetionRequest request);
 
     public UserResponse fromUserToUserCreationResponse(User user);

@@ -9,5 +9,5 @@ import lombok.Setter;
 @Setter 
 public class CartResponse {
     private UserResponse user;
-    private List<CartItemResponse> items;
+    private List<CartProductResponse> items;
 }
