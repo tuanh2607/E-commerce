@@ -2,8 +2,19 @@ package com.tuanh.ecommerce.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
+import com.tuanh.ecommerce.entity.cart_order.CartProduct;
+import com.tuanh.ecommerce.entity.product.Product;
+import com.tuanh.ecommerce.enums.product.ProductStatus;
+import com.tuanh.ecommerce.repository.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,11 +28,6 @@ import com.tuanh.ecommerce.enums.ErrorCode;
 import com.tuanh.ecommerce.enums.oder.OrderStatus;
 import com.tuanh.ecommerce.exception.AppException;
 import com.tuanh.ecommerce.mapper.OrderMapper;
-import com.tuanh.ecommerce.mapper.ProductMapper;
-import com.tuanh.ecommerce.repository.CartProductRepository;
-import com.tuanh.ecommerce.repository.OrderProductRepository;
-import com.tuanh.ecommerce.repository.OrderRepository;
-import com.tuanh.ecommerce.repository.UserRepository;
 import com.tuanh.ecommerce.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -34,58 +40,174 @@ public class OrderService {
     private final UserRepository userRepository;
     private final CartProductRepository cartProductRepository;
     private final OrderMapper orderMapper;
+    private final ProductRepository productRepository;
 
     @Transactional
-    public OrderResponse createOrder(CheckoutRequest request){
+    public OrderResponse createOrder(CheckoutRequest request) {
         User user = userRepository.findByUsername(SecurityUtils.getCurrentUsernameInSecurityContext())
-                                    .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXIST));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXIST));
 
         Cart cart = user.getCart();
-        if(cart == null || cart.getItems().isEmpty()){
+        if (cart == null || cart.getItems().isEmpty()) {
             throw new AppException(ErrorCode.CART_NOT_EXIST);
         }
-        BigDecimal totalAmount = cart.getItems().stream()
-                                    .map(item -> item.getProduct().getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
-                                    .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
+
+        List<Long> productIds = cart.getItems().stream()
+                .map(item -> item.getProduct().getId())
+                .toList();
+
+        Map<Long, Product> productMap = productRepository.findAllByIdInWithLock(productIds).stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
+
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        for (CartProduct cartItem : cart.getItems()) {
+            Product product = productMap.get(cartItem.getProduct().getId());
+
+            if (product == null || product.isDeleted()) {
+                throw new AppException(ErrorCode.PRODUCT_NOT_EXIST);
+            }
+
+            if (cartItem.getQuantity() <= 0 || product.getQuantity() < cartItem.getQuantity()) {
+                throw new AppException(ErrorCode.NOT_ENOUGH_STOCK);
+            }
+
+            BigDecimal itemTotal = product.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity()));
+            totalAmount = totalAmount.add(itemTotal);
+        }
+
         Order order = Order.builder()
-                        .user(user)
-                        .shippingAddress(request.getShippingAddress())
-                        .paymentMethod(request.getPaymentMethod())
-                        .createdAt(LocalDateTime.now())
-                        .status(OrderStatus.PENDING)
-                        .totalAmount(totalAmount)
-                        .build();
+                .user(user)
+                .shippingAddress(request.getShippingAddress())
+                .paymentMethod(request.getPaymentMethod())
+                .createdAt(LocalDateTime.now())
+                .status(OrderStatus.PENDING)
+                .totalAmount(totalAmount)
+                .build();
         orderRepository.save(order);
 
-        List<OrderProduct> orderProducts = cart.getItems().stream().map(
-            cartItem -> {
-                return OrderProduct.builder()
-                .order(order)
-                .product(cartItem.getProduct())
-                .quantity(cartItem.getQuantity())
-                .priceAtOrder(cartItem.getProduct().getPrice())
-                .build();
+        List<OrderProduct> orderProducts = new ArrayList<>();
+        for (CartProduct cartItem : cart.getItems()) {
+            Product product = productMap.get(cartItem.getProduct().getId());
+
+            int newQuantity = product.getQuantity() - cartItem.getQuantity();
+            product.setQuantity(newQuantity);
+
+            if (newQuantity == 0) {
+                product.setStatus(ProductStatus.OUT_OF_STOCK);
             }
-        ).toList();
+
+            OrderProduct orderProduct = OrderProduct.builder()
+                    .order(order)
+                    .product(product)
+                    .quantity(cartItem.getQuantity())
+                    .priceAtOrder(product.getPrice())
+                    .build();
+            orderProducts.add(orderProduct);
+        }
 
         orderProductRepository.saveAll(orderProducts);
         cartProductRepository.deleteAll(cart.getItems());
-        
+        cart.getItems().clear();
+
         return OrderResponse.builder()
-                    .id(order.getId())
-                    .status(order.getStatus())
-                    .shippingAddress(order.getShippingAddress())
-                    .paymentMethod(order.getPaymentMethod())
-                    .totalAmount(totalAmount)
-                    .createdAt(order.getCreatedAt())
-                    .items(orderMapper.fromListOrderProductToListOrderProductResponse(orderProducts))
-                    .build();
+                .id(order.getId())
+                .status(order.getStatus())
+                .shippingAddress(order.getShippingAddress())
+                .paymentMethod(order.getPaymentMethod())
+                .totalAmount(totalAmount)
+                .createdAt(order.getCreatedAt())
+                .items(orderMapper.fromListOrderProductToListOrderProductResponse(orderProducts))
+                .build();
     }
 
-    public List<OrderResponse> getAllMyHistoryOrders(){
+    public List<OrderResponse> getAllMyHistoryOrders() {
         User user = userRepository.findByUsername(SecurityUtils.getCurrentUsernameInSecurityContext())
-                                    .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXIST));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXIST));
         List<Order> orders = orderRepository.findByUser(user);
         return orders.stream().map(orderMapper::fromOrderToOrderResponse).toList();
+    }
+
+    public OrderResponse getMyHistoryOrderById(Long id) {
+        String username = SecurityUtils.getCurrentUsernameInSecurityContext();
+
+        Order order = orderRepository
+                .findByIdAndUser_Username(id, username)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXIST));
+
+        return orderMapper.fromOrderToOrderResponse(order);
+    }
+
+
+    @Transactional
+    public void cancelOrder(Long orderId) {
+        String username = SecurityUtils.getCurrentUsernameInSecurityContext();
+
+        Order order = orderRepository.findByIdAndUser_Username(orderId, username)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXIST));
+
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new AppException(ErrorCode.ORDER_CANNOT_BE_CANCELLED);
+        }
+
+        restoreStock(order);
+        order.setStatus(OrderStatus.CANCELLED);
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    public Page<OrderResponse> filterOrders(OrderStatus status, Pageable pageable) {
+
+        Page<Order> orders = status == null
+                ? orderRepository.findAll(pageable)
+                : orderRepository.findByStatus(status, pageable);
+
+        return orders.map(orderMapper::fromOrderToOrderResponse);
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @Transactional
+    public void changeStatus(Long orderId, OrderStatus newStatus) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXIST));
+
+        OrderStatus currentStatus = order.getStatus();
+
+        boolean valid = switch (currentStatus) {
+            case PENDING -> newStatus == OrderStatus.CONFIRMED ||
+                            newStatus == OrderStatus.CANCELLED;
+
+            case CONFIRMED -> newStatus == OrderStatus.SHIPPING ||
+                              newStatus == OrderStatus.CANCELLED;
+
+            case SHIPPING -> newStatus == OrderStatus.DELIVERED;
+
+            case DELIVERED, CANCELLED -> false;
+        };
+
+        if (!valid) {
+            throw new AppException(ErrorCode.INVALID_ORDER_STATUS);
+        }
+
+        if (newStatus == OrderStatus.CANCELLED) {
+            restoreStock(order);
+        }
+
+        order.setStatus(newStatus);
+    }
+
+    private void restoreStock(Order order) {
+        for (OrderProduct orderProduct : order.getOrderProducts()) {
+            Product product = orderProduct.getProduct();
+
+            int newQuantity =
+                    product.getQuantity() + orderProduct.getQuantity();
+
+            product.setQuantity(newQuantity);
+
+            if (!product.isDeleted()
+                    && product.getStatus() == ProductStatus.OUT_OF_STOCK) {
+                product.setStatus(ProductStatus.ACTIVE);
+            }
+        }
     }
 }

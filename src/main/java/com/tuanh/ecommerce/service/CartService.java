@@ -29,11 +29,18 @@ public class CartService {
     public void addToCart(AddToCartRequest request){
         User user = userRepository.findByUsername(SecurityUtils.getCurrentUsernameInSecurityContext()).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXIST));
         Product product = productRepository.findById(request.getProductId()).orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXIST));
-        CartProduct cartProduct = CartProduct.builder()
-                                        .cart(user.getCart())
-                                        .product(product)
-                                        .quantity(request.getQuantity())
-                                        .build();
+        CartProduct cartProduct = cartProductRepository
+                .findByCartAndProduct(user.getCart(), product)
+                .orElseGet(() -> CartProduct.builder()
+                        .cart(user.getCart())
+                        .product(product)
+                        .quantity(0)
+                        .build());
+
+        cartProduct.setQuantity(
+                cartProduct.getQuantity() + request.getQuantity()
+        );
+
         cartProductRepository.save(cartProduct);
     }
 

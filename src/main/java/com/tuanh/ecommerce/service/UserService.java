@@ -3,8 +3,7 @@ package com.tuanh.ecommerce.service;
 import java.util.HashSet;
 import java.util.Set;
 
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +24,7 @@ import com.tuanh.ecommerce.util.SecurityUtils;
 
 import lombok.RequiredArgsConstructor;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -35,7 +35,7 @@ public class UserService {
     private final CartRepository cartRepository;
 
     public UserResponse createUser(UserCreatetionRequest request){
-        if(userRepository.existsByUsername(request.getUsername())){ // Suggest update : Indexing for username
+        if(userRepository.existsByUsername(request.getUsername())){ // Indexing for username
             throw new AppException(ErrorCode.USER_EXISTED);
         } 
         User user = userMapper.fromCreationUserRequestToUser(request);
@@ -53,7 +53,6 @@ public class UserService {
         return userMapper.fromUserToUserCreationResponse(savedUser);
     }
 
-    //@PreAuthorize("hasAuthority('ADMIN')")
     public GetInfoUserResponse getMyInfo(){
         String username = SecurityUtils.getCurrentUsernameInSecurityContext();
         User user = userRepository.findByUsername(username).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXIST));

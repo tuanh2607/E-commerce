@@ -1,12 +1,13 @@
 package com.tuanh.ecommerce.configuration;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -18,7 +19,7 @@ import com.tuanh.ecommerce.security.CustomJwtDecoder;
 import lombok.RequiredArgsConstructor;
 
 @Configuration
-@EnableWebSecurity
+@EnableWebSecurity(debug = true)
 @EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
@@ -26,9 +27,6 @@ public class SecurityConfig {
     private final CustomJwtDecoder customJwtDecoder;
     private final JwtAuthenticationConverter jwtAuthenticationConverter;
     private final CustomJwtAuthenticationEntryPoint customJwtAuthenticationEntryPoint;
-
-    @Value("${jwt.signerKey}")
-    private String signerKey;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http){
@@ -40,7 +38,9 @@ public class SecurityConfig {
                                                                              .jwtAuthenticationConverter(jwtAuthenticationConverter))
                                                   .authenticationEntryPoint(customJwtAuthenticationEntryPoint)   
                                 );
-        http.csrf(csrf -> csrf.disable());
+        http.csrf(CsrfConfigurer::disable);
+        http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+
         return http.build();
     }
 

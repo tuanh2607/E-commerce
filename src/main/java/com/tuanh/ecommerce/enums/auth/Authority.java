@@ -9,5 +9,5 @@ public enum Authority {
     USER("User role"),
     ADMIN("Admin role")
     ;
-    private String descripton;
+    final private String description;
 }

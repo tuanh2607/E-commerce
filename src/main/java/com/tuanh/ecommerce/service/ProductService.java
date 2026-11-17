@@ -1,9 +1,12 @@
 package com.tuanh.ecommerce.service;
 
 import java.util.List;
-import java.util.Optional;
+
+import com.tuanh.ecommerce.dto.request.ProductPatchRequest;
+import com.tuanh.ecommerce.dto.request.UpdateStockRequest;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import com.tuanh.ecommerce.dto.request.CreateProductRequest;
@@ -18,6 +21,7 @@ import com.tuanh.ecommerce.repository.CategoryRepository;
 import com.tuanh.ecommerce.repository.ProductRepository;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -26,27 +30,87 @@ public class ProductService {
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
 
-    public void createProduct(CreateProductRequest request){
+    @PreAuthorize("hasAuthority('ADMIN')")
+    public void createProduct(CreateProductRequest request) {
         Category category = categoryRepository.findById(request.getCategory())
-        .orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_EXIST));
+                .orElseThrow(() -> new AppException(ErrorCode.CATEGORY_NOT_EXIST));
+
         Product product = Product.builder()
-                                .name(request.getName())
-                                .description(request.getDescription())
-                                .price(request.getPrice())
-                                .quantity(request.getQuantity())
-                                .category(category)
-                                .status(ProductStatus.ACTIVE)
-                                .build();
+                .name(request.getName())
+                .description(request.getDescription())
+                .price(request.getPrice())
+                .quantity(request.getQuantity())
+                .category(category)
+                .status((request.getQuantity() == 0) ? ProductStatus.OUT_OF_STOCK : ProductStatus.ACTIVE)
+                .build();
         productRepository.save(product);
     }
 
-    public List<ProductResponse> getProducts(String keyword, Pageable pageable){
-        List<Product> products = ((keyword == null) || (keyword.isBlank())) ? productRepository.findAll(pageable).getContent() : productRepository.findByNameAndPagination(keyword, pageable);
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @Transactional
+    public void updateStock(UpdateStockRequest request, Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXIST));
+
+        if (product.isDeleted()) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_EXIST);
+        }
+
+        int newQuantity = product.getQuantity() + request.getQuantity();
+
+        if (newQuantity < 0) {
+            throw new AppException(ErrorCode.ERROR_UPDATE_STOCK);
+        }
+
+        product.setQuantity(newQuantity);
+
+        if (newQuantity == 0) {
+            product.setStatus(ProductStatus.OUT_OF_STOCK);
+        } else if (product.getStatus() == ProductStatus.OUT_OF_STOCK) {
+            product.setStatus(ProductStatus.ACTIVE);
+        }
+
+        productRepository.save(product);
+    }
+
+
+    public List<ProductResponse> getProducts(String keyword, Pageable pageable) {
+        List<Product> products = ((keyword == null) || (keyword.isBlank()))
+                ? productRepository.findByDeletedFalse(pageable).getContent()
+                : productRepository.findByNameContainingIgnoreCaseAndDeletedFalse(keyword, pageable).getContent();
         return productMapper.fromListProductToListProductResponse(products);
     }
 
-    public ProductResponse getProduct(Long id){
+    public ProductResponse getProduct(Long id) {
         Product product = productRepository.findByIdWithDetails(id);
+        if (product == null) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_EXIST);
+        }
+        return productMapper.fromProductToProductResponse(product);
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @Transactional
+    public void disableProduct(Long id) {
+        Product product = productRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXIST));
+        product.setDeleted(true);
+        product.setStatus(ProductStatus.INACTIVE);
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @Transactional
+    public ProductResponse updateProduct(Long id, ProductPatchRequest request) {
+        Product product = productRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXIST));
+        if (product.isDeleted()) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_EXIST);
+        }
+        if (request.getName() != null) {
+            product.setName(request.getName());
+        }
+
+        if (request.getPrice() != null) {
+            product.setPrice(request.getPrice());
+        }
         return productMapper.fromProductToProductResponse(product);
     }
 }

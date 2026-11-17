@@ -2,20 +2,16 @@ package com.tuanh.ecommerce.controller;
 
 import java.util.List;
 
+import com.tuanh.ecommerce.dto.request.UpdateStockRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import com.tuanh.ecommerce.dto.request.CreateProductRequest;
+import com.tuanh.ecommerce.dto.request.ProductPatchRequest;
 import com.tuanh.ecommerce.dto.response.ProductResponse;
 import com.tuanh.ecommerce.dto.response.Response;
 import com.tuanh.ecommerce.service.ProductService;
@@ -50,6 +46,38 @@ public class ProductController {
             Response.<ProductResponse>builder()
                         .result(productService.getProduct(id))
                         .message("Get product successful")
+                        .build()
+        );
+    }
+
+    @PostMapping("/{id}/stock-in")
+    public ResponseEntity<Response<Void>> updateStock(@RequestBody UpdateStockRequest request, @PathVariable Long id){
+        productService.updateStock(request, id);
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                Response.<Void>builder()
+                        .message("Update stock successful")
+                        .build()
+        );
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<Response<ProductResponse>> updateProduct(
+            @PathVariable Long id,
+            @RequestBody ProductPatchRequest request) {
+        return ResponseEntity.ok(
+                Response.<ProductResponse>builder()
+                        .result(productService.updateProduct(id, request))
+                        .message("Update product successful")
+                        .build()
+        );
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Response<Void>> disableProduct(@PathVariable Long id) {
+        productService.disableProduct(id);
+        return ResponseEntity.ok(
+                Response.<Void>builder()
+                        .message("Disable product successful")
                         .build()
         );
     }

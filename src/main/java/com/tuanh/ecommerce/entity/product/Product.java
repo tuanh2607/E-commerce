@@ -59,4 +59,7 @@ public class Product {
 
     @Enumerated(EnumType.STRING)
     private ProductStatus status;
+
+    @Column(nullable = false)
+    private boolean deleted = false;
 }

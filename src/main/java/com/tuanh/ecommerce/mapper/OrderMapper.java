@@ -17,7 +17,7 @@ public interface OrderMapper {
 
     @Mapping(source = "product.id", target = "productId")
     @Mapping(source = "product.name", target = "productName")
-    public OrderProductResponse fromOrderProductToOrderProductResponse(OrderProduct orderProduct);
+    OrderProductResponse fromOrderProductToOrderProductResponse(OrderProduct orderProduct);
 
-    public List<OrderProductResponse> fromListOrderProductToListOrderProductResponse(List<OrderProduct> list);
+    List<OrderProductResponse> fromListOrderProductToListOrderProductResponse(List<OrderProduct> list);
 }

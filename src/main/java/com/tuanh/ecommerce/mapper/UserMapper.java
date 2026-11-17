@@ -13,8 +13,8 @@ public interface UserMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "roles", ignore = true)
     @Mapping(target = "cart", ignore = true)
-    public User fromCreationUserRequestToUser(UserCreatetionRequest request);
+    User fromCreationUserRequestToUser(UserCreatetionRequest request);
 
-    public UserResponse fromUserToUserCreationResponse(User user);
-    public GetInfoUserResponse fromUserToGetInfoUserResponse(User user);
+    UserResponse fromUserToUserCreationResponse(User user);
+    GetInfoUserResponse fromUserToGetInfoUserResponse(User user);
 }

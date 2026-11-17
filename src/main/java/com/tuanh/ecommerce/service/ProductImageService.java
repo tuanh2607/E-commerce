@@ -1,5 +1,6 @@
 package com.tuanh.ecommerce.service;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import com.tuanh.ecommerce.dto.request.CreateImageRequest;
@@ -18,6 +19,7 @@ public class ProductImageService {
     private final ImageRepository imageRepository;
     private final ProductRepository productRepository;
 
+    @PreAuthorize("hasAuthority('ADMIN)")
     public void createImage(CreateImageRequest request){
         Product product = productRepository.findById(request.getProductId()).orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXIST));
         Image image = Image.builder()

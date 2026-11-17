@@ -18,8 +18,14 @@ public enum ErrorCode {
     AUTHENTICATION_REQUIRED(1009, "Authentication is required"),
     PRODUCT_NOT_EXIST(1010, "Product is not exist"),
     CART_NOT_EXIST(1011, "Cart is not exist"),
-    INVALID_BARER_TOKEN(1012, "An error occurred while attempting to decode the Jwt")
+    INVALID_BARER_TOKEN(1012, "An error occurred while attempting to decode the Jwt"),
+    ERROR_UPDATE_STOCK(1013, "Stock quantity cannot be negative"),
+    NOT_ENOUGH_PERMISSION(1014, "You do not have enough permissions to access"),
+    ORDER_NOT_EXIST(1015, "Order is not exist"),
+    ORDER_CANNOT_BE_CANCELLED(1016, "Order cannot be cancelled"),
+    INVALID_ORDER_STATUS(1017, "Invalid order status transition"),
+    NOT_ENOUGH_STOCK(1018, "Not enough product stock")
     ;
-    private int code;
-    private String message;
+    final int code;
+    final private String message;
 }

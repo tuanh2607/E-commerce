@@ -11,7 +11,7 @@ import com.tuanh.ecommerce.entity.product.Product;
 
 @Mapper(componentModel = "spring")
 public interface ProductMapper {
-    public List<ProductResponse> fromListProductToListProductResponse(List<Product> products);
-    public ProductResponse fromProductToProductResponse(Product product);
-    public ImageResponse fromImageToImageResponse(Image image);
+    List<ProductResponse> fromListProductToListProductResponse(List<Product> products);
+    ProductResponse fromProductToProductResponse(Product product);
+    ImageResponse fromImageToImageResponse(Image image);
 }

@@ -12,7 +12,7 @@ import com.tuanh.ecommerce.entity.product.Category;
 public interface CategoryMapper {
 
     @Mapping(source = "parentCategory.id", target = "parentId")
-    CategoryResponse fromCategoryToCategoryResponse(Category category);
+    //CategoryResponse fromCategoryToCategoryResponse(Category category);
 
     List<CategoryResponse> fromCategoryToCategoryResponseList(List<Category> list);
 }

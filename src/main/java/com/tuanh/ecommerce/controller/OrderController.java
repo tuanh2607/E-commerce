@@ -2,14 +2,13 @@ package com.tuanh.ecommerce.controller;
 
 import java.util.List;
 
+import com.tuanh.ecommerce.dto.request.ChangeStatusOrderRequest;
+import com.tuanh.ecommerce.enums.oder.OrderStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import com.tuanh.ecommerce.dto.request.CheckoutRequest;
 import com.tuanh.ecommerce.dto.response.OrderResponse;
@@ -44,7 +43,49 @@ public class OrderController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Response<Void>> getHistoryOrderById(@PathVariable Long id){
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(null);
+    public ResponseEntity<Response<OrderResponse>> getMyHistoryOrderById(@PathVariable Long id){
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(
+                Response.<OrderResponse>builder()
+                        .message("Get history order successful")
+                        .result(orderService.getMyHistoryOrderById(id))
+                        .build()
+        );
+    }
+
+    @PatchMapping("/{id}/cancel")
+    public ResponseEntity<Response<Void>> cancelOrder(@PathVariable Long id) {
+        orderService.cancelOrder(id);
+        return ResponseEntity.ok(
+                Response.<Void>builder()
+                        .message("Cancel order successful")
+                        .build()
+        );
+    }
+
+    @GetMapping("/admin/filter")
+    public ResponseEntity<Response<Page<OrderResponse>>> filterOrders(
+            @RequestParam(required = false) OrderStatus status,
+            Pageable pageable) {
+
+        return ResponseEntity.ok(
+                Response.<Page<OrderResponse>>builder()
+                        .result(orderService.filterOrders(status, pageable))
+                        .message("Filter orders successful")
+                        .build()
+        );
+    }
+
+    @PatchMapping("/admin/{id}/status")
+    public ResponseEntity<Response<Void>> changeStatusOrder(
+            @PathVariable Long id,
+            @RequestBody ChangeStatusOrderRequest request) {
+
+        orderService.changeStatus(id, request.getStatus());
+
+        return ResponseEntity.ok(
+                Response.<Void>builder()
+                        .message("Change order status successful")
+                        .build()
+        );
     }
 }

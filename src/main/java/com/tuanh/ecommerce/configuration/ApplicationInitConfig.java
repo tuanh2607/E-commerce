@@ -3,6 +3,7 @@ package com.tuanh.ecommerce.configuration;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.tuanh.ecommerce.entity.cart_order.Cart;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
@@ -50,7 +51,7 @@ public class ApplicationInitConfig {
             if(!roleRepository.existsByName(Authority.USER.toString())){
                 Role role = Role.builder()
                                 .name(Authority.USER.toString())
-                                .description(Authority.USER.getDescripton())
+                                .description(Authority.USER.getDescription())
                                 .build();
                 roleRepository.save(role);
                 log.info("[!] Role user has been created");
@@ -59,7 +60,7 @@ public class ApplicationInitConfig {
             if(!roleRepository.existsByName(Authority.ADMIN.toString())){
                 Role role = Role.builder()
                                 .name(Authority.ADMIN.toString())
-                                .description(Authority.ADMIN.getDescripton())
+                                .description(Authority.ADMIN.getDescription())
                                 .build();
                 roleRepository.save(role);
                 log.info("[!] Role admin has been created");
@@ -72,13 +73,16 @@ public class ApplicationInitConfig {
                 roles.add(userRole);
                 roles.add(adminRole);
 
+                Cart cart = Cart.builder().build();
+
                 User admin = User.builder()
                                 .fullname(admin_fullname)
-                                .username(admin_password)
+                                .username(admin_username)
                                 .password(passwordEncoder.encode(admin_password))
                                 .email(admin_email)
                                 .phone(admin_phone)
                                 .roles(roles)
+                                .cart(cart)
                                 .build();
                 userRepository.save(admin);
                 log.info("[!] Admin account has been created with default password : {}", admin_password);
