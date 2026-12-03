@@ -7,7 +7,6 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum Authority {
     USER("User role"),
-    ADMIN("Admin role")
-    ;
-    final private String description;
+    ADMIN("Admin role");
+    private final String description;
 }

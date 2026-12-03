@@ -1,6 +1,8 @@
 package com.tuanh.ecommerce.dto.request;
 
-import java.math.BigDecimal;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -8,15 +10,20 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Getter
 @Setter
 @Builder
-@NoArgsConstructor 
-@AllArgsConstructor 
+@NoArgsConstructor
+@AllArgsConstructor
 public class CreateProductRequest {
-    private String name;
+    @NotBlank private String name;
     private String description;
-    private BigDecimal price;
-    private Integer quantity;
-    private Long category;
+
+    @NotNull @PositiveOrZero private BigDecimal price;
+
+    @NotNull @PositiveOrZero private Integer quantity;
+
+    @NotNull private Long category;
 }

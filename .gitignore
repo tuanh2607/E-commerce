@@ -1,5 +1,7 @@
 HELP.md
-GEMINI.md
+AGENTS.md
+HANDOFF.md
+session-12-3-2026.md
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/

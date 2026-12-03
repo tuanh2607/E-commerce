@@ -1,15 +1,6 @@
 package com.tuanh.ecommerce.configuration;
 
-import java.util.HashSet;
-import java.util.Set;
-
 import com.tuanh.ecommerce.entity.cart_order.Cart;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
 import com.tuanh.ecommerce.entity.user.Role;
 import com.tuanh.ecommerce.entity.user.User;
 import com.tuanh.ecommerce.enums.ErrorCode;
@@ -20,6 +11,15 @@ import com.tuanh.ecommerce.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Slf4j
 @Configuration
@@ -44,12 +44,12 @@ public class ApplicationInitConfig {
     @Value("${account.admin.phone}")
     private String admin_phone;
 
-
     @Bean
-    public ApplicationRunner applicationRunner(){
+    public ApplicationRunner applicationRunner() {
         return args -> {
-            if(!roleRepository.existsByName(Authority.USER.toString())){
-                Role role = Role.builder()
+            if (!roleRepository.existsByName(Authority.USER.toString())) {
+                Role role =
+                        Role.builder()
                                 .name(Authority.USER.toString())
                                 .description(Authority.USER.getDescription())
                                 .build();
@@ -57,8 +57,9 @@ public class ApplicationInitConfig {
                 log.info("[!] Role user has been created");
             }
 
-            if(!roleRepository.existsByName(Authority.ADMIN.toString())){
-                Role role = Role.builder()
+            if (!roleRepository.existsByName(Authority.ADMIN.toString())) {
+                Role role =
+                        Role.builder()
                                 .name(Authority.ADMIN.toString())
                                 .description(Authority.ADMIN.getDescription())
                                 .build();
@@ -66,16 +67,23 @@ public class ApplicationInitConfig {
                 log.info("[!] Role admin has been created");
             }
 
-            if(!userRepository.existsByUsername(Authority.ADMIN.toString())){
+            if (!userRepository.existsByUsername(admin_username)) {
                 Set<Role> roles = new HashSet<>();
-                Role userRole = roleRepository.findByName(Authority.USER.toString()).orElseThrow(() -> new AppException(ErrorCode.USER_ROLE_NOT_EXIST));
-                Role adminRole = roleRepository.findByName(Authority.ADMIN.toString()).orElseThrow(() -> new AppException(ErrorCode.ADMIN_ROLE_NOT_EXIST));
+                Role userRole =
+                        roleRepository
+                                .findByName(Authority.USER.toString())
+                                .orElseThrow(() -> new AppException(ErrorCode.USER_ROLE_NOT_EXIST));
+                Role adminRole =
+                        roleRepository
+                                .findByName(Authority.ADMIN.toString())
+                                .orElseThrow(
+                                        () -> new AppException(ErrorCode.ADMIN_ROLE_NOT_EXIST));
                 roles.add(userRole);
                 roles.add(adminRole);
 
                 Cart cart = Cart.builder().build();
-
-                User admin = User.builder()
+                User admin =
+                        User.builder()
                                 .fullname(admin_fullname)
                                 .username(admin_username)
                                 .password(passwordEncoder.encode(admin_password))
@@ -84,8 +92,11 @@ public class ApplicationInitConfig {
                                 .roles(roles)
                                 .cart(cart)
                                 .build();
+                cart.setUser(admin);
                 userRepository.save(admin);
-                log.info("[!] Admin account has been created with default password : {}", admin_password);
+                log.info(
+                        "[!] Admin account has been created with default password : {}",
+                        admin_password);
             }
         };
     }

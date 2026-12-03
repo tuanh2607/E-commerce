@@ -1,8 +1,5 @@
 package com.tuanh.ecommerce.entity.cart_order;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.tuanh.ecommerce.entity.user.User;
 
 import jakarta.persistence.Entity;
@@ -14,11 +11,15 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Setter
@@ -31,7 +32,7 @@ public class Cart {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
+
     @OneToOne
     @JoinColumn(name = "user_id")
     private User user;

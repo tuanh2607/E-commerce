@@ -1,14 +1,17 @@
 package com.tuanh.ecommerce.repository;
 
-import java.util.Optional;
+import com.tuanh.ecommerce.entity.user.User;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import com.tuanh.ecommerce.entity.user.User;
+import java.util.Optional;
 
-public interface UserRepository extends JpaRepository<User, String>{
+public interface UserRepository extends JpaRepository<User, String> {
     boolean existsByEmail(String email);
+
     boolean existsByPhone(String phone);
+
     boolean existsByUsername(String name);
+
     Optional<User> findByUsername(String username);
 }

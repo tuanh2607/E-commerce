@@ -1,8 +1,5 @@
 package com.tuanh.ecommerce.entity.product;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -13,12 +10,15 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
- 
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Setter
@@ -36,7 +36,7 @@ public class Category {
     private String name;
 
     @ManyToOne
-    @JoinColumn(name = "parent_id")  
+    @JoinColumn(name = "parent_id")
     private Category parentCategory;
 
     @OneToMany(mappedBy = "parentCategory", fetch = FetchType.LAZY)

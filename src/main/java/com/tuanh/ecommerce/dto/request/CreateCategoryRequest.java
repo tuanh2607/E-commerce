@@ -1,5 +1,7 @@
 package com.tuanh.ecommerce.dto.request;
 
+import jakarta.validation.constraints.NotNull;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -9,11 +11,10 @@ import lombok.Setter;
 @Getter
 @Setter
 @Builder
-@NoArgsConstructor 
-@AllArgsConstructor 
+@NoArgsConstructor
+@AllArgsConstructor
 public class CreateCategoryRequest {
-    private String name;
+    @NotNull private String name;
 
-    @Builder.Default
-    private Long parentCategory = null;
+    @Builder.Default private Long parentCategory = null;
 }

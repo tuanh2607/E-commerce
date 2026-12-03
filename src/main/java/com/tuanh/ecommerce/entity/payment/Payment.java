@@ -1,8 +1,5 @@
 package com.tuanh.ecommerce.entity.payment;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-
 import com.tuanh.ecommerce.entity.cart_order.Order;
 import com.tuanh.ecommerce.enums.payment.PaymentProvider;
 import com.tuanh.ecommerce.enums.payment.PaymentStatus;
@@ -17,11 +14,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity
 @Setter
