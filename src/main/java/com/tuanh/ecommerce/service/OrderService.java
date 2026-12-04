@@ -26,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -36,7 +35,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrderService {
     private final OrderRepository orderRepository;
-    private final OrderProductRepository orderProductRepository;
     private final UserRepository userRepository;
     private final CartProductRepository cartProductRepository;
     private final OrderMapper orderMapper;
@@ -46,16 +44,22 @@ public class OrderService {
     public OrderResponse createOrder(CheckoutRequest request) {
         User user =
                 userRepository
-                        .findByUsername(SecurityUtils.getCurrentUsernameInSecurityContext())
+                        .findWithCartByUsername(SecurityUtils.getCurrentUsernameInSecurityContext())
                         .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXIST));
 
         Cart cart = user.getCart();
+
+        // If the cart does not contain any items
         if (cart == null || cart.getItems().isEmpty()) {
             throw new AppException(ErrorCode.CART_NOT_EXIST);
         }
 
         List<Long> productIds =
-                cart.getItems().stream().map(item -> item.getProduct().getId()).toList();
+                cart.getItems().stream()
+                        .map(item -> item.getProduct().getId())
+                        .distinct()
+                        .sorted()
+                        .toList();
 
         Map<Long, Product> productMap =
                 productRepository.findAllByIdInWithLock(productIds).stream()
@@ -66,7 +70,9 @@ public class OrderService {
         for (CartProduct cartItem : cart.getItems()) {
             Product product = productMap.get(cartItem.getProduct().getId());
 
-            if (product == null || product.isDeleted()) {
+            if (product == null
+                    || product.isDeleted()
+                    || product.getStatus() == ProductStatus.INACTIVE) {
                 throw new AppException(ErrorCode.PRODUCT_NOT_EXIST);
             }
 
@@ -88,9 +94,7 @@ public class OrderService {
                         .status(OrderStatus.PENDING)
                         .totalAmount(totalAmount)
                         .build();
-        orderRepository.save(order);
 
-        List<OrderProduct> orderProducts = new ArrayList<>();
         for (CartProduct cartItem : cart.getItems()) {
             Product product = productMap.get(cartItem.getProduct().getId());
 
@@ -108,12 +112,10 @@ public class OrderService {
                             .quantity(cartItem.getQuantity())
                             .priceAtOrder(product.getPrice())
                             .build();
-            orderProducts.add(orderProduct);
+            order.addItem(orderProduct);
         }
-
-        orderProductRepository.saveAll(orderProducts);
-        cartProductRepository.deleteAll(cart.getItems());
-        cart.getItems().clear();
+        orderRepository.save(order);
+        cartProductRepository.deleteAllByCartId(cart.getId());
 
         return OrderResponse.builder()
                 .id(order.getId())
@@ -122,21 +124,27 @@ public class OrderService {
                 .paymentMethod(order.getPaymentMethod())
                 .totalAmount(totalAmount)
                 .createdAt(order.getCreatedAt())
-                .items(orderMapper.fromListOrderProductToListOrderProductResponse(orderProducts))
+                .items(
+                        orderMapper.fromListOrderProductToListOrderProductResponse(
+                                order.getOrderProducts()))
                 .build();
     }
 
     public List<OrderResponse> getAllMyHistoryOrders() {
-        User user =
-                userRepository
-                        .findByUsername(SecurityUtils.getCurrentUsernameInSecurityContext())
-                        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXIST));
-        List<Order> orders = orderRepository.findByUser(user);
+        String username = SecurityUtils.getCurrentUsernameInSecurityContext();
+        if (username == null) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+        List<Order> orders = orderRepository.findAllByUsername(username);
         return orders.stream().map(orderMapper::fromOrderToOrderResponse).toList();
     }
 
     public OrderResponse getMyHistoryOrderById(Long id) {
         String username = SecurityUtils.getCurrentUsernameInSecurityContext();
+
+        if (username == null) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
 
         Order order =
                 orderRepository
@@ -149,6 +157,10 @@ public class OrderService {
     @Transactional
     public void cancelOrder(Long orderId) {
         String username = SecurityUtils.getCurrentUsernameInSecurityContext();
+
+        if (username == null) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
 
         Order order =
                 orderRepository
@@ -182,23 +194,7 @@ public class OrderService {
                         .findById(orderId)
                         .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXIST));
 
-        OrderStatus currentStatus = order.getStatus();
-
-        boolean valid =
-                switch (currentStatus) {
-                    case PENDING ->
-                            newStatus == OrderStatus.CONFIRMED
-                                    || newStatus == OrderStatus.CANCELLED;
-
-                    case CONFIRMED ->
-                            newStatus == OrderStatus.SHIPPING || newStatus == OrderStatus.CANCELLED;
-
-                    case SHIPPING -> newStatus == OrderStatus.DELIVERED;
-
-                    case DELIVERED, CANCELLED -> false;
-                };
-
-        if (!valid) {
+        if (!isValidStatusTransition(order.getStatus(), newStatus)) {
             throw new AppException(ErrorCode.INVALID_ORDER_STATUS);
         }
 
@@ -207,6 +203,17 @@ public class OrderService {
         }
 
         order.setStatus(newStatus);
+    }
+
+    private boolean isValidStatusTransition(OrderStatus currentStatus, OrderStatus newStatus) {
+        return switch (currentStatus) {
+            case PENDING ->
+                    newStatus == OrderStatus.CONFIRMED || newStatus == OrderStatus.CANCELLED;
+            case CONFIRMED ->
+                    newStatus == OrderStatus.SHIPPING || newStatus == OrderStatus.CANCELLED;
+            case SHIPPING -> newStatus == OrderStatus.DELIVERED;
+            case DELIVERED, CANCELLED -> false;
+        };
     }
 
     private void restoreStock(Order order) {

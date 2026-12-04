@@ -28,11 +28,16 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
           """)
     Optional<Product> findByIdWithDetails(@Param("id") Long id);
 
+    /**
+     * ORDER BY p.id ASC force the database to lock rows in order from the smallest ID to the
+     * largest ID: combine with sorted input list of id to avoid deadlock
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query(
 """
             SELECT p FROM Product p
             WHERE p.id IN :ids
+            ORDER BY p.id ASC
 """)
     List<Product> findAllByIdInWithLock(@Param("ids") List<Long> ids);
 }

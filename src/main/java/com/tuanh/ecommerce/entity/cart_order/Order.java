@@ -57,8 +57,8 @@ public class Order {
     @Builder.Default
     private List<OrderProduct> orderProducts = new ArrayList<>();
 
-    public void removeItem(OrderProduct orderProduct) {
-        orderProducts.remove(orderProduct);
-        orderProduct.setOrder(null);
+    public void addItem(OrderProduct item) {
+        orderProducts.add(item);
+        item.setOrder(this);
     }
 }
